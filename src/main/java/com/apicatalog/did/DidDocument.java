@@ -164,6 +164,18 @@ public interface DidDocument {
     }
 
     /**
+     * Checks whether the DID document is defined by the given JSON-LD context.
+     *
+     * @param context JSON-LD context entries
+     * @return {@code true} if the context defines the DID document, {@code false}
+     *         otherwise
+     */
+    public static boolean isDefinedBy(List<?> context) {
+        return context.contains("https://www.w3.org/ns/did/v1")
+                || context.contains("https://www.w3.org/ns/did/v1.1rc1");
+    }
+
+    /**
      * Result of a DID resolution process.
      * <p>
      * Contains the resolved {@link DidDocument} and optional

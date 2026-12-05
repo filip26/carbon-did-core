@@ -26,38 +26,32 @@ import com.fasterxml.jackson.core.JsonFactory;
 
 class DidDocumentAdapterTest {
 
-    static final MultiKeyAdapter MULTIKEY_ADAPTER = new MultiKeyAdapter(MultibaseDecoder.getInstance()::decode);
-
-    static final MultiKeyAdapter ED25519_VERIFICATION_KEY_2020_ADAPTER = new MultiKeyAdapter(
-            "Ed25519VerificationKey2020",
-            Multibase.BASE_58_BTC::decode,
-            KeyCodec.ED25519_PUBLIC::isEncoded,
-            KeyCodec.ED25519_PRIVATE::isEncoded);
-
-    static final JsonWebKeyAdapter JSON_WEB_KEY_ADAPTER = new JsonWebKeyAdapter();
-
-    static final JsonWebKeyAdapter JSON_WEB_KEY_2020_ADAPTER = new JsonWebKeyAdapter("JsonWebKey2020");
-
     static final DidDocumentAdapter DOCUMENT_ADAPTER = DidDocumentAdapter.builder()
-            .context(ctx -> ctx.contains("https://www.w3.org/ns/did/v1")
-                    || ctx.contains("https://www.w3.org/ns/did/v1.1rc1"))
+            .context(DidDocument::isDefinedBy)
 
             .method(MultiKey.TYPE_NAME,
                     MultiKey::isDefinedBy,
-                    MULTIKEY_ADAPTER)
+                    new MultiKeyAdapter(MultibaseDecoder.getInstance()::decode))
 
+            // legacy support - reusing the same semantic but different type
             .method("Ed25519VerificationKey2020",
                     ctx -> ctx.contains("https://w3id.org/security/suites/ed25519-2020/v1"),
-                    ED25519_VERIFICATION_KEY_2020_ADAPTER)
+                    new MultiKeyAdapter(
+                            "Ed25519VerificationKey2020",
+                            Multibase.BASE_58_BTC::decode,
+                            KeyCodec.ED25519_PUBLIC::isEncoded,
+                            KeyCodec.ED25519_PRIVATE::isEncoded))
 
             .method(JsonWebKey.TYPE_NAME,
                     JsonWebKey::isDefinedBy,
-                    JSON_WEB_KEY_ADAPTER)
+                    new JsonWebKeyAdapter())
 
+            // legacy support
             .method("JsonWebKey2020",
                     ctx -> ctx.contains("https://w3id.org/security/suites/jws-2020/v1"),
-                    JSON_WEB_KEY_2020_ADAPTER)
+                    new JsonWebKeyAdapter("JsonWebKey2020"))
 
+            // add generic service adapter fallback
             .genericServiceAdapter()
 
             .build();
