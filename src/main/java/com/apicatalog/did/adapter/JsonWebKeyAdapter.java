@@ -1,7 +1,7 @@
 package com.apicatalog.did.adapter;
 
 import java.time.Instant;
-import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 import com.apicatalog.did.Did;
@@ -36,14 +36,14 @@ public class JsonWebKeyAdapter implements DidDocumentAdapter.MethodAdapter {
      * @throws IllegalArgumentException if the input contains invalid or unsupported
      *                                  properties
      */
-    public JsonWebKey mapMethod(Collection<String> context, Map<String, Object> compacted) {
+    public JsonWebKey from(List<?> context, Map<String, ?> compacted) {
 
         DidUrl id = null;
         Did controller = null;
         Instant expires = null;
         Instant revoked = null;
-        Map<String, Object> publicKeyJwk = null;
-        Map<String, Object> secretKeyJwk = null;
+        Map<String, ?> publicKeyJwk = null;
+        Map<String, ?> secretKeyJwk = null;
 
         for (var entry : compacted.entrySet()) {
 
@@ -52,18 +52,18 @@ public class JsonWebKeyAdapter implements DidDocumentAdapter.MethodAdapter {
             }
 
             switch (entry.getKey()) {
-            case DidVocab.KEY_ID -> id = MapEntryAdapter.didUrl(entry);
+            case DidVocab.KEY_ID -> id = EntryAdapter.didUrl(entry);
             case DidVocab.KEY_TYPE -> {
                 if (!typeName.equals(entry.getValue())) {
                     throw new IllegalArgumentException(
                             "Expected type '" + typeName + "' but found '" + entry.getValue() + '\'');
                 }
             }
-            case DidVocab.KEY_CONTROLLER -> controller = MapEntryAdapter.did(entry);
-            case DidVocab.KEY_EXPIRES -> expires = MapEntryAdapter.instant(entry);
-            case DidVocab.KEY_REVOKED -> revoked = MapEntryAdapter.instant(entry);
-            case DidVocab.KEY_PUBLIC_KEY_JWK -> publicKeyJwk = MapEntryAdapter.object(entry);
-            case DidVocab.KEY_SECRET_KEY_JWK -> secretKeyJwk = MapEntryAdapter.object(entry);
+            case DidVocab.KEY_CONTROLLER -> controller = EntryAdapter.did(entry);
+            case DidVocab.KEY_EXPIRES -> expires = EntryAdapter.instant(entry);
+            case DidVocab.KEY_REVOKED -> revoked = EntryAdapter.instant(entry);
+            case DidVocab.KEY_PUBLIC_KEY_JWK -> publicKeyJwk = EntryAdapter.object(entry);
+            case DidVocab.KEY_SECRET_KEY_JWK -> secretKeyJwk = EntryAdapter.object(entry);
             default -> throw new IllegalArgumentException(
                     "Unsupported property: " + entry.getKey());
             }

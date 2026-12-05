@@ -4,15 +4,20 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import com.apicatalog.did.Did;
 import com.apicatalog.did.DidUrl;
 
-class MapEntryAdapter {
+class EntryAdapter {
 
-    public static String string(Map.Entry<String, Object> entry) {
+    public static String string(Map.Entry<String, ?> entry) {
         if (entry.getValue() instanceof String value) {
             return value;
         }
@@ -24,7 +29,7 @@ class MapEntryAdapter {
                 "Property '" + entry.getKey() + "' must be a string.");
     }
 
-    public static Instant instant(Map.Entry<String, Object> entry) {
+    public static Instant instant(Map.Entry<String, ?> entry) {
         try {
             return Instant.parse(string(entry));
         } catch (DateTimeParseException e) {
@@ -35,25 +40,25 @@ class MapEntryAdapter {
     }
 
     @SuppressWarnings("unchecked")
-    public static Map<String, Object> object(Map.Entry<String, Object> entry) {
+    public static Map<String, ?> object(Map.Entry<String, ?> entry) {
         if (entry.getValue() instanceof Map<?, ?> value) {
-            return (Map<String, Object>) value;
+            return (Map<String, ?>) value;
         }
         throw new IllegalArgumentException(
                 "Property '" + entry.getKey() + "' must be a JSON object.");
     }
 
-    public static DidUrl didUrl(Map.Entry<String, Object> entry) {
+    public static DidUrl didUrl(Map.Entry<String, ?> entry) {
         var value = string(entry);
         return DidUrl.parse(value);
     }
 
-    public static Did did(Map.Entry<String, Object> entry) {
+    public static Did did(Map.Entry<String, ?> entry) {
         var value = string(entry);
         return Did.parse(value);
     }
 
-    public static String url(Map.Entry<String, Object> entry) {
+    public static String url(Map.Entry<String, ?> entry) {
         var value = string(entry);
 
 //        try {
@@ -74,7 +79,7 @@ class MapEntryAdapter {
         return value;
     }
 
-    public static Collection<String> stringCollection(Map.Entry<String, Object> entry) {
+    public static List<String> listOfStrings(Map.Entry<String, ?> entry) {
 
         if (entry.getValue() == null) {
             return List.of();
@@ -104,7 +109,37 @@ class MapEntryAdapter {
                         + "' must be a string or collection of strings.");
     }
 
-    public static Collection<Object> toCollection(Map.Entry<String, Object> entry) {
+    public static Set<String> setOfStrings(Map.Entry<String, ?> entry) {
+
+        if (entry.getValue() == null) {
+            return Set.of();
+        }
+
+        if (entry.getValue() instanceof String value) {
+            return Set.of(value);
+        }
+
+        if (entry.getValue() instanceof Collection<?> values) {
+            var result = new HashSet<String>(values.size());
+
+            for (var value : values) {
+                if (!(value instanceof String string)) {
+                    throw new IllegalArgumentException(
+                            "Property '" + entry.getKey()
+                                    + "' must contain only strings.");
+                }
+                result.add(string);
+            }
+
+            return result;
+        }
+
+        throw new IllegalArgumentException(
+                "Property '" + entry.getKey()
+                        + "' must be a string or collection of strings.");
+    }
+    
+    public static Collection<?> toCollection(Map.Entry<?, ?> entry) {
         if (entry.getValue() instanceof Collection<?> values) {
             return List.copyOf(values);
 
@@ -112,6 +147,29 @@ class MapEntryAdapter {
             return List.of(entry.getValue());
         }
         return List.of();
+    }
+
+    /**
+     * Decodes and validates a multibase-encoded key.
+     */
+    public static byte[] mulicodecKey(
+            Map.Entry<String, ?> entry,
+            Function<String, byte[]> multibaseDecoder,
+            Predicate<byte[]> isSupported) {
+
+        var encoded = EntryAdapter.string(entry);
+
+        var decoded = Objects.requireNonNull(
+                multibaseDecoder.apply(encoded),
+                "Multibase decoder returned null for " + entry.getKey());
+
+        if (!isSupported.test(decoded)) {
+            throw new IllegalArgumentException(
+                    "Unsupported multicodec for property '"
+                            + entry.getKey() + "': " + encoded);
+        }
+
+        return decoded;
     }
 
     private static final boolean startsWithScheme(final String uri) {

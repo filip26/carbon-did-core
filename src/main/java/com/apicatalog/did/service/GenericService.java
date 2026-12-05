@@ -1,40 +1,48 @@
 package com.apicatalog.did.service;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
- * Represents a generic DID Service.
- * 
+ * Represents a generic DID service without imposing a specific endpoint model.
+ *
  * <p>
- * This implementation stores service information without imposing a specific
- * endpoint model. Endpoint values may be strings or maps instances.
- * </p>
- * 
- * @param id        the service identifier (optional)
- * @param type      a type defining the service
- * @param endpoints a collection of service endpoints; values may be strings or
- *                  maps
+ * Endpoint values may be strings or maps representing structured endpoint
+ * descriptions. Properties not explicitly modeled by this implementation are
+ * preserved in {@code unmapped}.
+ *
+ * @param id        service identifier; may be {@code null}
+ * @param type      service type; must not be {@code null}
+ * @param endpoints service endpoints; must not be {@code null}
+ * @param unmapped  properties not explicitly modeled by this service; must not
+ *                  be {@code null}
  */
 public record GenericService(
         String id,
-        String type,
-        Collection<Object> endpoints) implements Service {
+        Set<String> type,
+        Collection<?> endpoints,
+        Map<String, ?> unmapped) implements Service {
 
     /**
-     * Creates a {@code DidService}.
+     * Creates a generic DID service.
      *
-     * @param id        service id
-     * @param type      service type
-     * @param endpoints service endpoints
+     * @throws NullPointerException if {@code type}, {@code endpoints}, or
+     *                              {@code unmapped} is {@code null}
      */
     public GenericService {
-        type = Objects.requireNonNull(type);
-        endpoints = Objects.requireNonNull(endpoints);
+        Objects.requireNonNull(type, "type");
+        endpoints = List.copyOf(Objects.requireNonNull(endpoints, "endpoints"));
+        unmapped = Map.copyOf(Objects.requireNonNull(unmapped, "unmapped"));
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean hasEndpoint() {
-        return endpoints != null && !endpoints.isEmpty();
+        return !endpoints.isEmpty();
     }
 }

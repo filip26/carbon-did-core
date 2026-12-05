@@ -60,7 +60,7 @@ public record Did(
     /*
      * method-char = %x61-7A / DIGIT
      */
-    static final IntPredicate METHOD_CHAR = ch -> (0x61 <= ch && ch <= 0x7A)
+    private static final IntPredicate METHOD_CHAR = ch -> (0x61 <= ch && ch <= 0x7A)
             || ('0' <= ch && ch <= '9');
 
     /*
@@ -69,7 +69,7 @@ public record Did(
      * This predicate intentionally covers only the single-codepoint, unescaped part
      * (ALPHA / DIGIT / "." / "-" / "_"). pct-encoded is validated in the scanner.
      */
-    static final IntPredicate ID_CHAR = ch -> ch >= 'a' && ch <= 'z'
+    private static final IntPredicate ID_CHAR = ch -> ch >= 'a' && ch <= 'z'
             || 'A' <= ch && ch <= 'Z'
             || '0' <= ch && ch <= '9'
             || ch == '.'
@@ -79,7 +79,7 @@ public record Did(
     /*
      * HEXDIG = 0-9 / A-F / a-f
      */
-    static final IntPredicate HEXDIG = ch -> ('0' <= ch && ch <= '9') ||
+    private static final IntPredicate HEXDIG = ch -> ('0' <= ch && ch <= '9') ||
             ('A' <= ch && ch <= 'F') ||
             ('a' <= ch && ch <= 'f');
 
@@ -209,10 +209,11 @@ public record Did(
             throw new IllegalArgumentException("DID string must not be blank.");
         }
 
-        final String[] parts = uri.split(":", 3);
+        final var parts = uri.split(":", 3);
 
         if (parts.length != 3) {
-            throw new IllegalArgumentException("The URI [" + uri
+            throw new IllegalArgumentException("The URI ["
+                    + uri
                     + "] is not a valid DID; it must be in the form 'did:method:method-specific-id'.");
         }
 

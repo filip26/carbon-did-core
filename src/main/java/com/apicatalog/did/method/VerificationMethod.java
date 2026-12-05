@@ -9,48 +9,75 @@ import com.apicatalog.did.DidUrl;
 import com.apicatalog.did.DidDocument.Relationship;
 
 /**
- * A <a href=
- * "https://www.w3.org/TR/did-core/#verification-methods">verificationMethod</a>
- * entry within a DID Document.
+ * Represents a verification method in a DID Document.
+ *
+ * @see <a href="https://www.w3.org/TR/did-core/#verification-methods"> DID
+ *      Core: Verification Methods</a>
  */
 public interface VerificationMethod {
 
+    /**
+     * Resolves a verification method from a DID URL.
+     */
     @FunctionalInterface
     public interface Resolver {
+
+        /**
+         * Resolves a verification method.
+         *
+         * @param url          verification method DID URL
+         * @param relationship verification relationship, if applicable
+         * @param options      resolution options
+         * @return resolved verification method, or empty if not found
+         */
         Optional<VerificationMethod> resolveMethod(DidUrl url, Relationship rel, Map<String, Object> options);
+        //FIXME exception or resolution error
     }
 
+    /**
+     * Finds a verification method in a DID Document.
+     */
     @FunctionalInterface
     public interface Dereferencer {
+        /**
+         * Finds a verification method.
+         *
+         * @param document     DID Document
+         * @param url          verification method DID URL
+         * @param relationship verification relationship, if applicable
+         * @return matching verification method, or empty if not found
+         */
         Optional<VerificationMethod> findMethod(DidDocument document, DidUrl url, Relationship rel);
     }
 
     /**
-     * The unique identifier of this verification method.
+     * Returns the unique identifier of this verification method.
      *
-     * @return DID URL identifier
+     * @return verification method DID URL
      */
     DidUrl id();
 
     /**
-     * The type of this verification method.
+     * Returns the verification method type.
      *
      * @return verification method type
      */
     String type();
 
     /**
-     * The controlling DID of this verification method.
+     * Returns the DID controlling this verification method.
      *
      * @return controller DID
      */
     Did controller();
 
     /**
-     * Checks whether this verification method has the required properties:
-     * {@code id}, {@code type}, and {@code controller}.
+     * Checks whether all required verification method properties are present.
      *
-     * @return {@code true} if valid
+     * <p>
+     * The required properties are {@code id}, {@code type}, and {@code controller}.
+     *
+     * @return {@code true} if all required properties are present
      */
     default boolean hasRequiredProperties() {
         return id() != null && type() != null && controller() != null;

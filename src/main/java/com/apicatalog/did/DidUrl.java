@@ -76,7 +76,7 @@ public record DidUrl(
      * @return a new {@code DidUrl}
      * @throws NullPointerException if {@code fragment} is {@code null}
      */
-    public static DidUrl of(final Did did, final String fragment) {
+    public static DidUrl of(Did did, String fragment) {
         Objects.requireNonNull(fragment);
         return of(did, null, (Collection<QueryParameter>) null, fragment);
     }
@@ -92,7 +92,7 @@ public record DidUrl(
      * @return a new {@code DidUrl}
      * @throws NullPointerException if {@code did} is {@code null}
      */
-    public static DidUrl of(final Did did, final String path, final String query, final String fragment) {
+    public static DidUrl of(Did did, String path, String query, String fragment) {
         Objects.requireNonNull(did);
         return of(did, path, parseQueryParameters(query), fragment);
     }
@@ -108,7 +108,7 @@ public record DidUrl(
      * @return a new {@code DidUrl}
      * @throws NullPointerException if {@code did} is {@code null}
      */
-    public static DidUrl of(final Did did, final String path, final Collection<QueryParameter> query,
+    public static DidUrl of(Did did, String path, final Collection<QueryParameter> query,
             final String fragment) {
         Objects.requireNonNull(did);
         return new DidUrl(

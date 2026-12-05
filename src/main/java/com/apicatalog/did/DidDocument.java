@@ -41,7 +41,7 @@ public interface DidDocument {
         private static final Map<String, Relationship> LOOKUP;
 
         static {
-            Map<String, Relationship> map = HashMap.newHashMap(Relationship.values().length);
+            Map<String, Relationship> map = HashMap.newHashMap(Relationship.values().length*2);
             for (Relationship rel : values()) {
                 map.put(rel.name, rel);
                 map.put(rel.uri, rel);
@@ -54,11 +54,11 @@ public interface DidDocument {
             this.uri = DidVocab.NS_SECURITY + (name.endsWith("Method") ? name : name + "Method");
         }
 
-        public String getName() {
+        public String key() {
             return name;
         }
 
-        public String getUri() {
+        public String uri() {
             return uri;
         }
 
@@ -293,7 +293,7 @@ public interface DidDocument {
                             throw new IllegalArgumentException();
                         }
 
-                        // TODO remote method
+                        // TODO referenced method
 
                     } else {
                         method(ref.getKey(), method);

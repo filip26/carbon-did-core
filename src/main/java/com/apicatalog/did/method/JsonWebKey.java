@@ -1,6 +1,7 @@
 package com.apicatalog.did.method;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import com.apicatalog.did.Did;
@@ -35,12 +36,26 @@ public record JsonWebKey(
         Did controller,
         Instant expires,
         Instant revoked,
-        Map<String, Object> publicKeyJwk,
-        Map<String, Object> secretKeyJwk) implements VerificationMethod {
+        Map<String, ?> publicKeyJwk,
+        Map<String, ?> secretKeyJwk) implements VerificationMethod {
 
     /** Verification method type. */
     public static final String TYPE = "https://w3id.org/security#JsonWebKey";
 
     /** Verification method type. */
     public static final String TYPE_NAME = "JsonWebKey";
+
+    /**
+     * Checks whether the JsonWebKey verification method type is defined by the
+     * given JSON-LD context.
+     *
+     * @param context JSON-LD context entries
+     * @return {@code true} if the context defines the JsonWebKey type,
+     *         {@code false} otherwise
+     */
+    public static boolean isDefinedBy(List<?> context) {
+        return context.contains("https://www.w3.org/ns/did/v1.1rc1")
+                || context.contains("https://w3id.org/security/jwk/v1");
+    }
+
 }

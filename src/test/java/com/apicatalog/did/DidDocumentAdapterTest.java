@@ -21,35 +21,42 @@ import com.apicatalog.multibase.Multibase;
 import com.apicatalog.multibase.MultibaseDecoder;
 import com.apicatalog.multicodec.codec.KeyCodec;
 import com.apicatalog.tree.io.Tree;
-import com.apicatalog.tree.io.jakcson.Jackson2Parser;
+import com.apicatalog.tree.io.jackson.Jackson2Parser;
 import com.fasterxml.jackson.core.JsonFactory;
 
-public class DidDocumentAdapterTest {
+class DidDocumentAdapterTest {
 
-    static DidDocumentAdapter ADAPTER = DidDocumentAdapter.newBuilder()
+    static final MultiKeyAdapter MULTIKEY_ADAPTER = new MultiKeyAdapter(MultibaseDecoder.getInstance()::decode);
+
+    static final MultiKeyAdapter ED25519_VERIFICATION_KEY_2020_ADAPTER = new MultiKeyAdapter(
+            "Ed25519VerificationKey2020",
+            Multibase.BASE_58_BTC::decode,
+            KeyCodec.ED25519_PUBLIC::isEncoded,
+            KeyCodec.ED25519_PRIVATE::isEncoded);
+
+    static final JsonWebKeyAdapter JSON_WEB_KEY_ADAPTER = new JsonWebKeyAdapter();
+
+    static final JsonWebKeyAdapter JSON_WEB_KEY_2020_ADAPTER = new JsonWebKeyAdapter("JsonWebKey2020");
+
+    static final DidDocumentAdapter DOCUMENT_ADAPTER = DidDocumentAdapter.builder()
             .context(ctx -> ctx.contains("https://www.w3.org/ns/did/v1")
                     || ctx.contains("https://www.w3.org/ns/did/v1.1rc1"))
 
             .method(MultiKey.TYPE_NAME,
-                    ctx -> ctx.contains("https://www.w3.org/ns/did/v1.1rc1")
-                            || ctx.contains("https://w3id.org/security/multikey/v1"),
-                    new MultiKeyAdapter(MultibaseDecoder.getInstance()::decode))
+                    MultiKey::isDefinedBy,
+                    MULTIKEY_ADAPTER)
 
             .method("Ed25519VerificationKey2020",
                     ctx -> ctx.contains("https://w3id.org/security/suites/ed25519-2020/v1"),
-                    new MultiKeyAdapter(
-                            "Ed25519VerificationKey2020",
-                            Multibase.BASE_58_BTC::decode,
-                            KeyCodec.ED25519_PUBLIC::isEncoded))
+                    ED25519_VERIFICATION_KEY_2020_ADAPTER)
 
             .method(JsonWebKey.TYPE_NAME,
-                    ctx -> ctx.contains("https://www.w3.org/ns/did/v1.1rc1")
-                            || ctx.contains("https://w3id.org/security/jwk/v1"),
-                    new JsonWebKeyAdapter())
+                    JsonWebKey::isDefinedBy,
+                    JSON_WEB_KEY_ADAPTER)
 
             .method("JsonWebKey2020",
                     ctx -> ctx.contains("https://w3id.org/security/suites/jws-2020/v1"),
-                    new JsonWebKeyAdapter("JsonWebKey2020"))
+                    JSON_WEB_KEY_2020_ADAPTER)
 
             .genericServiceAdapter()
 
@@ -61,20 +68,19 @@ public class DidDocumentAdapterTest {
 
         var did = Did.parse(uri);
 
-        var doc = ADAPTER.mapDocument(did, read(DidDocumentAdapterTest.class.getResourceAsStream(resource)));
+        var doc = DOCUMENT_ADAPTER.from(did, read(DidDocumentAdapterTest.class.getResourceAsStream(resource)));
         assertNotNull(doc);
     }
 
-    static Map<String, Object> read(InputStream is) throws IOException {
-
-        Objects.requireNonNull(is);
-
-        try (var parser = Jackson2Parser.newParser(is, JsonFactory.builder().build())) {
+    static final Map<String, ?> read(InputStream is) throws IOException {
+        try (var parser = Jackson2Parser.newParser(
+                Objects.requireNonNull(is),
+                JsonFactory.builder().build())) {
             return Tree.read(parser);
         }
     }
 
-    static Stream<Arguments> vectors() {
+    static final Stream<Arguments> vectors() {
         return Stream.of(
                 Arguments.of(
                         "did:example:123456789abcdefghi",

@@ -20,36 +20,36 @@ public final class DidDocumentAdapter {
 
     @FunctionalInterface
     public interface MethodAdapter {
-        VerificationMethod mapMethod(Collection<String> context, Map<String, Object> method);
+        VerificationMethod from(List<?> context, Map<String, ?> method);
     }
 
     @FunctionalInterface
     public interface ServiceAdapter {
-        Service mapService(Collection<String> context, Map<String, Object> method);
+        Service from(List<?> context, Map<String, ?> method);
     }
 
     public static final String ANY_SERVICE_TYPE = "*";
 
-    private final Predicate<Collection<String>> isAccepted;
+    private final Predicate<List<?>> isAccepted;
 
-    private final Map<String, Entry<Predicate<Collection<String>>, MethodAdapter>> methodAdapters;
-    private final Map<String, Entry<Predicate<Collection<String>>, ServiceAdapter>> serviceAdapters;
+    private final Map<String, Entry<Predicate<List<?>>, MethodAdapter>> methodAdapters;
+    private final Map<String, Entry<Predicate<List<?>>, ServiceAdapter>> serviceAdapters;
 
     private DidDocumentAdapter(
-            Predicate<Collection<String>> isAccepted,
-            Map<String, Entry<Predicate<Collection<String>>, MethodAdapter>> methodAdapters,
-            Map<String, Entry<Predicate<Collection<String>>, ServiceAdapter>> serviceAdapters) {
+            Predicate<List<?>> isAccepted,
+            Map<String, Entry<Predicate<List<?>>, MethodAdapter>> methodAdapters,
+            Map<String, Entry<Predicate<List<?>>, ServiceAdapter>> serviceAdapters) {
         this.isAccepted = isAccepted;
         this.methodAdapters = methodAdapters;
         this.serviceAdapters = serviceAdapters;
     }
 
-    public DidDocument mapDocument(Did did, Map<String, Object> document) {
+    public DidDocument from(Did did, Map<String, ?> document) {
 
         Objects.requireNonNull(did);
         Objects.requireNonNull(document);
 
-        var context = getContexts(document);
+        var context = contexts(document);
 
         if (!isAccepted.test(context)) {
             throw new IllegalArgumentException();
@@ -74,7 +74,7 @@ public final class DidDocumentAdapter {
                     DidVocab.KEY_CAPABILITY_INVOCATION,
                     DidVocab.KEY_CAPABILITY_DELEGATION:
 
-                for (var method : MapEntryAdapter.toCollection(entry)) {
+                for (var method : EntryAdapter.toCollection(entry)) {
 
                     var rel = Relationship.from(entry.getKey());
 
@@ -108,10 +108,10 @@ public final class DidDocumentAdapter {
                             mapClone.putAll(mapValue);
                             mapClone.put(DidVocab.KEY_ID, did.toString() + idValue);
 
-                            builder.method(rel, methodAdapter.getValue().mapMethod(context, mapClone));
+                            builder.method(rel, methodAdapter.getValue().from(context, mapClone));
 
                         } else {
-                            builder.method(rel, methodAdapter.getValue().mapMethod(context, mapValue));
+                            builder.method(rel, methodAdapter.getValue().from(context, mapValue));
                         }
 
                     } else {
@@ -121,14 +121,14 @@ public final class DidDocumentAdapter {
                 break;
 
             case DidVocab.KEY_SERVICE:
-                var services = MapEntryAdapter.toCollection(entry);
+                var services = EntryAdapter.toCollection(entry);
                 if (!services.isEmpty()) {
                     var serviceContainer = new ArrayList<Service>(services.size());
                     for (var service : services) {
                         if (service instanceof Map mapValue) {
 
                             var serviceType = mapValue.get(DidVocab.KEY_TYPE);
-                            
+
                             if (serviceType == null) {
                                 throw new IllegalArgumentException();
                             }
@@ -144,7 +144,7 @@ public final class DidDocumentAdapter {
                             if (serviceAdapter == null) {
                                 serviceAdapter = serviceAdapters.get(ANY_SERVICE_TYPE);
                             }
-                            
+
                             if (serviceAdapter == null) {
                                 throw new IllegalArgumentException(
                                         "No adapter is configured for service type '" + serviceType + "'.");
@@ -154,7 +154,7 @@ public final class DidDocumentAdapter {
                                 throw new IllegalArgumentException();
                             }
 
-                            serviceContainer.add(serviceAdapter.getValue().mapService(context, mapValue));
+                            serviceContainer.add(serviceAdapter.getValue().from(context, mapValue));
 
                         } else {
                             throw new IllegalArgumentException();
@@ -165,7 +165,7 @@ public final class DidDocumentAdapter {
                 break;
 
             case DidVocab.KEY_CONTROLLER:
-                var controllers = MapEntryAdapter.toCollection(entry);
+                var controllers = EntryAdapter.toCollection(entry);
                 if (!controllers.isEmpty()) {
                     var controllerContainer = new ArrayList<Did>(controllers.size());
                     for (var controller : controllers) {
@@ -181,7 +181,7 @@ public final class DidDocumentAdapter {
                 break;
 
             case DidVocab.KEY_ALSO_KNOWN_AS:
-                builder.alsoKnownAs(MapEntryAdapter.stringCollection(entry));
+                builder.alsoKnownAs(EntryAdapter.listOfStrings(entry));
                 break;
 
             default:
@@ -192,49 +192,74 @@ public final class DidDocumentAdapter {
         return builder.build();
     }
 
-    private static Collection<String> getContexts(Map<String, Object> document) {
-        return switch (document.get("@context")) {
-        case Collection<?> col -> col.stream()
-                .map(item -> {
-                    if (item instanceof String s) {
-                        return s;
-                    }
+    /**
+     * Extracts the JSON-LD {@code @context} value from a document.
+     *
+     * <p>
+     * Accepts a single string, a single map, or a collection containing strings and
+     * maps. Returns an empty list if {@code @context} is absent or {@code null}.
+     *
+     * @param document the document containing the {@code @context} entry
+     * @return a list of context strings and maps
+     * @throws IllegalArgumentException if {@code @context} has an unsupported type
+     *                                  or its collection contains unsupported
+     *                                  elements
+     */
+    private static List<?> contexts(Map<String, ?> document) {
+        return switch (document.get(DidVocab.KEY_CONTEXT)) {
+        case Collection<?> col -> {
+            var result = new ArrayList<>(col.size());
+
+            for (var item : col) {
+                if (item instanceof String || item instanceof Map<?, ?>) {
+                    result.add(item);
+                } else {
                     throw new IllegalArgumentException(
-                            "The @context collection contains one or more non-string elements");
-                })
-                .toList();
+                            "The @context collection contains invalid elements: expected strings or maps");
+                }
+            }
+
+            yield result;
+        }
         case String context -> List.of(context);
+        case Map<?, ?> context -> List.of(context);
         case null -> List.of();
-        default ->
-            throw new IllegalArgumentException("Invalid @context type: expected a string or a collection of strings");
+        default -> throw new IllegalArgumentException(
+                "Invalid @context type: expected a string, map, or collection of strings and maps");
         };
     }
 
-    public static Builder newBuilder() {
+    public static Builder builder() {
         return new Builder();
     }
 
     public static class Builder {
 
-        private Predicate<Collection<String>> isAccepted;
+        private Predicate<List<?>> isAccepted;
 
-        private Map<String, Entry<Predicate<Collection<String>>, MethodAdapter>> methodAdapters;
-        private Map<String, Entry<Predicate<Collection<String>>, ServiceAdapter>> serviceAdapters;
+        private Map<String, Entry<Predicate<List<?>>, MethodAdapter>> methodAdapters;
+        private Map<String, Entry<Predicate<List<?>>, ServiceAdapter>> serviceAdapters;
 
-        public Builder context(Predicate<Collection<String>> accepts) {
+        public Builder context(Predicate<List<?>> accepts) {
             this.isAccepted = accepts;
-            this.methodAdapters = new HashMap<>();
-            this.serviceAdapters = new HashMap<>();
+            this.methodAdapters = null;
+            this.serviceAdapters = null;
             return this;
         }
 
-        public Builder method(String typeName, Predicate<Collection<String>> context, MethodAdapter adapter) {
-            this.methodAdapters.put(typeName, Map.entry(context, adapter));
+        public Builder method(String typeName, Predicate<List<?>> context, MethodAdapter adapter) {
+            if (methodAdapters == null) {
+                methodAdapters = new HashMap<>();
+            }
+            methodAdapters.put(typeName, Map.entry(context, adapter));
             return this;
         }
 
-        public Builder service(String typeName, Predicate<Collection<String>> context, ServiceAdapter adapter) {
-            this.serviceAdapters.put(typeName, Map.entry(context, adapter));
+        public Builder service(String typeName, Predicate<List<?>> context, ServiceAdapter adapter) {
+            if (serviceAdapters == null) {
+                serviceAdapters = new HashMap<>();
+            }
+            serviceAdapters.put(typeName, Map.entry(context, adapter));
             return this;
         }
 
@@ -250,7 +275,14 @@ public final class DidDocumentAdapter {
                 throw new IllegalArgumentException();
             }
 
-            return new DidDocumentAdapter(isAccepted, Map.copyOf(methodAdapters), Map.copyOf(serviceAdapters));
+            return new DidDocumentAdapter(
+                    isAccepted,
+                    methodAdapters != null
+                            ? Map.copyOf(methodAdapters)
+                            : Map.of(),
+                    serviceAdapters != null
+                            ? Map.copyOf(serviceAdapters)
+                            : Map.of());
         }
     }
 }

@@ -6,6 +6,8 @@ public final class DidVocab {
     public static final String NS_ACTIVITYSTREAMS = "https://www.w3.org/ns/activitystreams#";
     public static final String NS_DID = "https://www.w3.org/ns/did#";
 
+    public static final String KEY_CONTEXT = "@context";
+
     public static final String KEY_ID = "id";
     public static final String KEY_TYPE = "type";
     public static final String KEY_CONTROLLER = "controller";
