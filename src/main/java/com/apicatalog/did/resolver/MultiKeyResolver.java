@@ -13,6 +13,7 @@ import com.apicatalog.did.DidUrl;
 
 public final class MultiKeyResolver {
 
+    // algorithm -> multicodec uvarint code
     private final Map<String, byte[]> codecs;
     private final Map<String, DidDocument.Resolver> documentResolvers;
     private final Map<String, VerificationMethod.Resolver> methodResolvers;
@@ -30,9 +31,10 @@ public final class MultiKeyResolver {
 
         var rel = Relationship.from(purpose);
 
-        var codeVarint = codecs.get(algorithm);
+        // multicodec uvarint code
+        var code = codecs.get(algorithm);
 
-        if (codeVarint == null) {
+        if (code == null) {
             throw new IllegalArgumentException();
         }
 
@@ -42,11 +44,11 @@ public final class MultiKeyResolver {
 
             var methodResolver = methodResolvers.get(did.method());
 
-            var method = methodResolver.resolveMethod(did, rel, Map.of()).orElseThrow();
+            var method = methodResolver.resolveMethod(did, rel, Map.of());
 
             if (method instanceof MultiKey multikey) {
 
-                if (!hasPrefix(codeVarint, multikey.publicKey())) {
+                if (!hasPrefix(code, multikey.publicKey())) {
                     throw new IllegalArgumentException();
                 }
 
@@ -58,7 +60,7 @@ public final class MultiKeyResolver {
                     throw new IllegalArgumentException();
                 }
 
-                return decode(codeVarint, multikey.publicKey());
+                return decode(code, multikey.publicKey());
             }
 
         } else {
@@ -75,10 +77,10 @@ public final class MultiKeyResolver {
 
             for (var method : methods) {
                 if (method instanceof MultiKey multikey
-                        && hasPrefix(codeVarint, multikey.publicKey())
+                        && hasPrefix(code, multikey.publicKey())
                         && (multikey.revoked() == null || timestamp.isBefore(multikey.revoked()))
                         && (multikey.expires() == null || timestamp.isBefore(multikey.expires()))) {
-                    return decode(codeVarint, multikey.publicKey());
+                    return decode(code, multikey.publicKey());
                 }
             }
         }

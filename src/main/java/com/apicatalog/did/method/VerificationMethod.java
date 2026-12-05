@@ -1,12 +1,10 @@
 package com.apicatalog.did.method;
 
 import java.util.Map;
-import java.util.Optional;
 
 import com.apicatalog.did.Did;
-import com.apicatalog.did.DidDocument;
-import com.apicatalog.did.DidUrl;
 import com.apicatalog.did.DidDocument.Relationship;
+import com.apicatalog.did.DidUrl;
 
 /**
  * Represents a verification method in a DID Document.
@@ -28,26 +26,9 @@ public interface VerificationMethod {
          * @param url          verification method DID URL
          * @param relationship verification relationship, if applicable
          * @param options      resolution options
-         * @return resolved verification method, or empty if not found
+         * @return resolved verification method
          */
-        Optional<VerificationMethod> resolveMethod(DidUrl url, Relationship rel, Map<String, Object> options);
-        //FIXME exception or resolution error
-    }
-
-    /**
-     * Finds a verification method in a DID Document.
-     */
-    @FunctionalInterface
-    public interface Dereferencer {
-        /**
-         * Finds a verification method.
-         *
-         * @param document     DID Document
-         * @param url          verification method DID URL
-         * @param relationship verification relationship, if applicable
-         * @return matching verification method, or empty if not found
-         */
-        Optional<VerificationMethod> findMethod(DidDocument document, DidUrl url, Relationship rel);
+        VerificationMethod resolveMethod(DidUrl url, Relationship rel, Map<String, Object> options);
     }
 
     /**

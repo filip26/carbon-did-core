@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import com.apicatalog.did.method.VerificationMethod;
@@ -41,7 +43,7 @@ public interface DidDocument {
         private static final Map<String, Relationship> LOOKUP;
 
         static {
-            Map<String, Relationship> map = HashMap.newHashMap(Relationship.values().length*2);
+            Map<String, Relationship> map = HashMap.newHashMap(Relationship.values().length * 2);
             for (Relationship rel : values()) {
                 map.put(rel.name, rel);
                 map.put(rel.uri, rel);
@@ -127,6 +129,38 @@ public interface DidDocument {
      */
     default boolean hasRequiredProperties() {
         return id() != null;
+    }
+
+    /**
+     * Finds a verification method.
+     *
+     * @param document     DID Document
+     * @param vm           verification method DID URL
+     * @param relationship verification relationship, if applicable
+     * @return matching verification method, or empty if not found
+     */
+    default Optional<VerificationMethod> findMethod(DidUrl vm, Relationship rel) {
+
+        Objects.requireNonNull(vm);
+        Objects.requireNonNull(rel);
+
+        if (vm.fragment().isBlank()) {
+            throw new IllegalArgumentException();
+        }
+
+        var methods = methods(rel);
+
+        if (methods == null || methods.isEmpty()) {
+            return Optional.empty();
+        }
+
+        for (var method : methods) {
+            if (vm.equals(method.id())) {
+                return Optional.of(method);
+            }
+        }
+
+        return Optional.empty();
     }
 
     /**
@@ -243,7 +277,7 @@ public interface DidDocument {
         private Map<Relationship, Collection<VerificationMethod>> relations;
 
         private Collection<Service> service;
-        
+
         public Builder(Did id) {
             this.id = id;
             this.controller = List.of();
